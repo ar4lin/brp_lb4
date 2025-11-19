@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8" />
+  <title>JWT Auth Demo</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 2rem; }
+    input { margin: .5rem 0; display: block; }
+    pre { background: #f4f4f4; padding: 1rem; }
+  </style>
+</head>
+<body>
+  <h1>JWT Authentication Demo</h1>
+  <p>Логін: <b>student</b>, Пароль: <b>password123</b></p>
+  <form id="loginForm">
+    <label>Username<br/><input id="username" value="student"/></label>
+    <label>Password<br/><input id="password" value="password123" type="password"/></label>
+    <button type="submit">Login (отримати токен)</button>
+  </form>
+
+  <h2>Token</h2>
+  <pre id="tokenArea">Токен ще не отримано</pre>
+
+  <button id="callProtected">Викликати /protected з токеном</button>
+  <h2>Protected response</h2>
+  <pre id="protectedArea"></pre>
+
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  const res = await fetch('/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password })
+  });
+  const data = await res.json();
+  if (res.ok) {
+    document.getElementById('tokenArea').textContent = data.token;
+    // Зберігаємо у localStorage для подальших запитів
+    localStorage.setItem('jwtToken', data.token);
+  } else {
+    document.getElementById('tokenArea').textContent = 'Error: ' + JSON.stringify(data);
+  }
+});
+
+document.getElementById('callProtected').addEventListener('click', async () => {
+  const token = localStorage.getItem('jwtToken');
+  if (!token) {
+    document.getElementById('protectedArea').textContent = 'Token not set. Please login first.';
+    return;
+  }
+  const res = await fetch('/protected', {
+    headers: { 'Authorization': 'Bearer ' + token }
+  });
+  const data = await res.json();
+  document.getElementById('protectedArea').textContent = JSON.stringify(data, null, 2);
+});
+</script>
+</body>
+</html>
